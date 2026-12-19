@@ -1,43 +1,39 @@
 package com.shoppingcart.demo.repository;
 
+import java.math.BigDecimal;
+
 import com.shoppingcart.demo.dao.entity.ProductShoppingCartEntity;
 import com.shoppingcart.demo.dao.entity.ShoppingCartItemEntity;
-import com.shoppingcart.demo.dao.repository.ShoppingCartEntityRepository;
-import jakarta.transaction.Transactional;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.test.context.ActiveProfiles;
 
-import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
+import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest
-public class ShoppingCartRepositoryTest {
-    
-    @Autowired
-    private ShoppingCartEntityRepository shoppingCartEntityRepository;
+@DataJpaTest(showSql = false)
+@ActiveProfiles("test")
+class ShoppingCartRepositoryTest {
+    @Autowired EntityManager manager;
 
     @Test
-    @Transactional
-    public void testSaveProductEntity(){
-        var shoppingCart = new ShoppingCartItemEntity();
-        shoppingCart.setId("jorge");
-
-        shoppingCart = shoppingCartEntityRepository.saveAndFlush(shoppingCart);
-
-
-
-        var productShoppingCart = new ProductShoppingCartEntity();
-        productShoppingCart.setProductId(1L);
-        productShoppingCart.setQuantity(BigDecimal.ONE);
-        productShoppingCart.setShoppingCartId(shoppingCart.getId());
-
-        shoppingCart.setProducts(new ArrayList<>(List.of(productShoppingCart)));
-
-        System.out.println("Shoppping cart: "+shoppingCart);
-        shoppingCart = shoppingCartEntityRepository.saveAndFlush(shoppingCart);
-        System.out.println("Shoppping cart: "+shoppingCart);
+    void quitarUnaLineaEliminaLaFilaHuerfana() {
+        var cart = new ShoppingCartItemEntity();
+        cart.setId("prueba");
+        var line = new ProductShoppingCartEntity();
+        line.setProductId(1L);
+        line.setQuantity(BigDecimal.ONE);
+        line.setShoppingCartEntity(cart);
+        cart.getProducts().add(line);
+        manager.persist(cart);
+        manager.flush();
+        var id = line.getId();
+        assertThat(id).isNotNull();
+        cart.getProducts().clear();
+        manager.flush();
+        manager.clear();
+        assertThat(manager.find(ProductShoppingCartEntity.class, id)).isNull();
+        assertThat(manager.find(ShoppingCartItemEntity.class, "prueba")).isNotNull();
     }
-
 }

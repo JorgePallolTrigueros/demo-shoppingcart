@@ -15,6 +15,8 @@ public class InvoiceProductEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    private Long productId;
+
     private String description;
 
     private String name;

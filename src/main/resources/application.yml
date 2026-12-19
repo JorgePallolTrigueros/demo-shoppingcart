@@ -1,15 +1,38 @@
+server:
+  address: 127.0.0.1
+  port: 8081
+  error:
+    include-message: never
+    include-stacktrace: never
+
 spring:
   jpa:
-    generate-ddl: true
-    show-sql: true
-    hibernate:
-      ddl-auto: update
-  datasource:
-    platform: mysql
-    driver-class-name: com.mysql.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/microservicio_product_v2?serverTimezone=UTC
-    username: root
-    password: Kojinanjo1@
+    open-in-view: false
+    defer-datasource-initialization: true
+  sql:
+    init:
+      data-locations: classpath:demo.sql
+  jackson:
+    deserialization:
+      accept-float-as-int: false
 
-server:
-  port: 8081
+---
+spring:
+  config:
+    activate:
+      on-profile: externo
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  sql:
+    init:
+      mode: never
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

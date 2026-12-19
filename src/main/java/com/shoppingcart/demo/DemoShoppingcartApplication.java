@@ -5,9 +5,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
 public class DemoShoppingcartApplication {
-
-	public static void main(String[] args) {
-		SpringApplication.run(DemoShoppingcartApplication.class, args);
-	}
-
+    public static void main(String[] args) {
+        SpringApplication.run(DemoShoppingcartApplication.class, args);
+    }
 }
