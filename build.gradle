@@ -1,84 +1,49 @@
 plugins {
-	id 'java'
-	id 'org.springframework.boot' version '3.2.0'
-	id 'io.spring.dependency-management' version '1.1.4'
-	id 'org.openapi.generator' version '7.1.0'
+    id 'java'
+    id 'org.springframework.boot' version '3.5.16'
+    id 'io.spring.dependency-management' version '1.1.7'
 }
 
 group = 'com.shoppingcart'
 version = '0.0.1-SNAPSHOT'
 
 java {
-	sourceCompatibility = '17'
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
 }
 
-configurations {
-	compileOnly {
-		extendsFrom annotationProcessor
-	}
-}
-
-repositories {
-	mavenCentral()
-}
+repositories { mavenCentral() }
+configurations { openApiCli }
 
 dependencies {
-	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-	implementation 'org.springframework.boot:spring-boot-starter-validation'
-	implementation 'org.springframework.boot:spring-boot-starter-web'
-    testImplementation 'org.projectlombok:lombok:1.18.28'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.16'
     compileOnly 'org.projectlombok:lombok'
-	//runtimeOnly 'com.h2database:h2'
-	runtimeOnly 'com.mysql:mysql-connector-j'
-	annotationProcessor 'org.projectlombok:lombok'
-	testImplementation 'org.springframework.boot:spring-boot-starter-test'
-	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.1.0'
-	implementation "io.swagger.core.v3:swagger-annotations:2.2.15"
-	implementation group: 'org.openapitools', name: 'jackson-databind-nullable', version: '0.2.6'
+    annotationProcessor 'org.projectlombok:lombok'
+    runtimeOnly 'com.h2database:h2'
+    runtimeOnly 'com.mysql:mysql-connector-j'
+    openApiCli('org.openapitools:openapi-generator-cli:7.17.0') { transitive = false }
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-tasks.named('test') {
-	useJUnitPlatform()
+def contrato = file('src/main/resources/api.yml')
+def generado = layout.buildDirectory.dir('generated/openapi')
+tasks.register('openApiGenerate', JavaExec) {
+    inputs.file contrato
+    outputs.dir generado
+    classpath = configurations.openApiCli
+    mainClass = 'org.openapitools.codegen.OpenAPIGenerator'
+    args 'generate', '-g', 'spring', '-i', contrato.absolutePath, '-o', generado.get().asFile.absolutePath,
+            '--api-package', 'com.shoppingcart.api', '--model-package', 'com.shoppingcart.model',
+            '--additional-properties', 'interfaceOnly=true,useSpringBoot3=true,skipDefaultInterface=true,openApiNullable=false,hideGenerationTimestamp=true'
 }
-
-
-// Configuración de OpenAPI Generator
-openApiGenerate {
-	generatorName = "spring" // Utiliza 'spring' para Spring Boot
-	inputSpec = "$projectDir/src/main/resources/api.yml".toString() // Ubicación de tu archivo YAML
-	outputDir = "$projectDir/generated".toString()
-	apiPackage = "com.shoppingcart.api" // Paquete para las clases de API
-	modelPackage = "com.shoppingcart.model" // Paquete para los DTOs
-	configOptions = [
-			dateLibrary: "java8", // O ajusta según tu preferencia
-			interfaceOnly : "true", // Genera solo interfaces, no implementaciones
-			generateModelDocumentation: "false", // Desactivar la generación de documentación de modelos
-			generateModelTests: "false", // Desactivar la generación de pruebas para modelos
-			hideGenerationTimestamp: "true", // Ocultar la marca de tiempo de generación
-			suppressGeneratedDate: "true", // Suprimir la anotación @Generated
-			useBeanValidation: "true", // Deshabilitar anotaciones de validación
-			useTags:  'false',
-			useSpringBoot3: "true"
-			// Otras opciones de configuración...
-	]
+sourceSets.main.java.srcDir(generado.map { it.dir('src/main/java') })
+tasks.named('compileJava') { dependsOn 'openApiGenerate' }
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
 }
-
-tasks.openApiGenerate {
-	doLast {
-		delete (
-				"$projectDir/generated/.openapi-generator",
-				"$projectDir/generated/docs",
-				"$projectDir/generated/.openapi-generator-ignore",
-				"$projectDir/generated/pom.xml",
-				"$projectDir/generated/README.md"
-		)
-	}
-}
-
-sourceSets {
-	main {
-		java {
-			srcDirs "generated/src/main/java"
-		}
-	}
-}
+tasks.named('test') { useJUnitPlatform() }

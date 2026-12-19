@@ -1,44 +1,28 @@
 package com.shoppingcart.demo.handler;
 
 import com.shoppingcart.demo.exception.*;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
+import jakarta.validation.ConstraintViolationException;
+import org.springframework.dao.ConcurrencyFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.context.request.WebRequest;
-import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-@Slf4j
-@ControllerAdvice
-public class CustomErrorHandler extends ResponseEntityExceptionHandler {
-
-    @ExceptionHandler(value = { DuplicatedProductIdsException.class, ProductNotFoundException.class, ShoppingCartInvalidProductsException.class, ShoppingCartNotFoundException.class  })
-    protected ResponseEntity<Object> handleBadRequest(
-            RuntimeException ex, WebRequest request) {
-
-
-
-        String bodyOfResponse = "Ocurrio un error en la entrada de datos";
-
-
-        if(ex instanceof DuplicatedProductIdsException){
-            bodyOfResponse = "Datos de productos duplicados";
-        }
-        if(ex instanceof ProductNotFoundException){
-            bodyOfResponse = "Datos de productos no encontrados";
-        }
-        if(ex instanceof ShoppingCartInvalidProductsException){
-            bodyOfResponse = "Carrito de compra con productos invalidos";
-        }
-        if(ex instanceof ShoppingCartNotFoundException){
-            bodyOfResponse = "Carrito de compras no encontrado";
-        }
-
-        log.info("Error: {}",bodyOfResponse);
-
-        return handleExceptionInternal(ex, new ErrorResponse(bodyOfResponse,HttpStatus.BAD_REQUEST.value()), new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
+@RestControllerAdvice
+public class CustomErrorHandler {
+    @ExceptionHandler({DuplicatedProductIdsException.class, ShoppingCartInvalidProductsException.class,
+            ConstraintViolationException.class, ProductNotFoundException.class, ShoppingCartNotFoundException.class})
+    public ResponseEntity<ErrorResponse> badRequest(RuntimeException error) {
+        String message = "Indica productos válidos y cantidades enteras positivas.";
+        if (error instanceof DuplicatedProductIdsException) message = "No repitas un producto en el carrito.";
+        if (error instanceof ProductNotFoundException) message = "Algún producto no existe.";
+        if (error instanceof ShoppingCartNotFoundException) message = "El carrito no existe.";
+        return ResponseEntity.badRequest().body(new ErrorResponse(message, 400));
     }
 
+    @ExceptionHandler({InsufficientStockException.class, ConcurrencyFailureException.class,
+            DataIntegrityViolationException.class})
+    public ResponseEntity<ErrorResponse> conflict() {
+        return ResponseEntity.status(409).body(new ErrorResponse("Revisa el carrito y las existencias disponibles.", 409));
+    }
 }
